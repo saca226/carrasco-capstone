@@ -1,0 +1,156 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Example of Capstone",
+    "section": "",
+    "text": "Observations of ship logs taken from Captain John Jekins over 21 years (1969-1990), provide insight into human estimates of various bird species seen across the Pacific Ocean south of Australia to Antarctica. Based on individual recorded observations we can look at the top recorded species over time and how the number of total observations of each species changed per year.\n\n\nBirds are frequently observed around ships, providing opportunities to document different species. These observations can help identify which species are most commonly encountered and whether recorded sightings change over time.\n\n\n\n\nWhich ten bird species were most frequently recorded throughout the dataset?\nHow did recorded sightings of these species change over time?\n\n\n\n\nUnderstanding patterns in bird observations can help identify commonly encountered species and whether or not specific species are declining or thriving over time, giving insight into the local biodiversity.\n\n\n\nThe main variables include: bird species, recorded observations, recorded bird counts, and observation year.\nIt is expected that there will be significant difference the number of observations between bird species and that recorded sightings may remain relatively the same over time."
+  },
+  {
+    "objectID": "index.html#the-phenomenon",
+    "href": "index.html#the-phenomenon",
+    "title": "Example of Capstone",
+    "section": "",
+    "text": "Birds are frequently observed around ships, providing opportunities to document different species. These observations can help identify which species are most commonly encountered and whether recorded sightings change over time."
+  },
+  {
+    "objectID": "index.html#questions",
+    "href": "index.html#questions",
+    "title": "Example of Capstone",
+    "section": "",
+    "text": "Which ten bird species were most frequently recorded throughout the dataset?\nHow did recorded sightings of these species change over time?"
+  },
+  {
+    "objectID": "index.html#why-it-matters",
+    "href": "index.html#why-it-matters",
+    "title": "Example of Capstone",
+    "section": "",
+    "text": "Understanding patterns in bird observations can help identify commonly encountered species and whether or not specific species are declining or thriving over time, giving insight into the local biodiversity."
+  },
+  {
+    "objectID": "index.html#key-variables-and-expectations",
+    "href": "index.html#key-variables-and-expectations",
+    "title": "Example of Capstone",
+    "section": "",
+    "text": "The main variables include: bird species, recorded observations, recorded bird counts, and observation year.\nIt is expected that there will be significant difference the number of observations between bird species and that recorded sightings may remain relatively the same over time."
+  },
+  {
+    "objectID": "index.html#data-source",
+    "href": "index.html#data-source",
+    "title": "Example of Capstone",
+    "section": "Data Source",
+    "text": "Data Source\nData were obtained from Tidy Tuesday dataset collection for 2026, Week 15, containing bird and ship observations."
+  },
+  {
+    "objectID": "index.html#observations",
+    "href": "index.html#observations",
+    "title": "Example of Capstone",
+    "section": "Observations",
+    "text": "Observations\nThe dataset contains recorded bird obserations and corresponding ship activity records. Each observation is identified by a record ID.\nThe original dataset contains 49019 bird records and 12310 ship records."
+  },
+  {
+    "objectID": "index.html#measures",
+    "href": "index.html#measures",
+    "title": "Example of Capstone",
+    "section": "Measures",
+    "text": "Measures\nThe main outcome variable is the number of recorded sightings for each bird species in each year.\nSpecies names were used to identify individual species, while year was extracted from the ship observation date."
+  },
+  {
+    "objectID": "index.html#data-preparation",
+    "href": "index.html#data-preparation",
+    "title": "Example of Capstone",
+    "section": "Data preparation",
+    "text": "Data preparation\nSpecies names were standardized by removing common age and appearance abbreviations. Bird records were then linked to ship records using their shared record ID. After data preparation there are 34792 recorded observations."
+  },
+  {
+    "objectID": "index.html#missing-data-handling",
+    "href": "index.html#missing-data-handling",
+    "title": "Example of Capstone",
+    "section": "Missing-data handling",
+    "text": "Missing-data handling\nOnly species with identifiable names and records with available observation years are included in the analysis. Missing species names and observation years are excluded from the analysis. Missing values in the original bird count variable are not treated as zero because an unreported bird species name does not necessarily mean no birds were present."
+  },
+  {
+    "objectID": "index.html#analytical-strategy",
+    "href": "index.html#analytical-strategy",
+    "title": "Example of Capstone",
+    "section": "Analytical strategy",
+    "text": "Analytical strategy\nSpecies frequency was calculated by counting the number of unique observation records for each species. The ten most frequently recorded species were selected for further analysis.\nAnnual sightings were calculated by counting unique species observations within each year.\nAnnual observations were calculated for the ten selected species."
+  },
+  {
+    "objectID": "index.html#rational-for-chosen-models",
+    "href": "index.html#rational-for-chosen-models",
+    "title": "Example of Capstone",
+    "section": "Rational for chosen models",
+    "text": "Rational for chosen models\nPoisson regression was selected first because the outcome variable represents counts of recorded sightings.\nOverdispersion was found using the Pearson residual dispersion statistic, which can lead to Type I errors. Since count data can have greater variability under a Poisson distribution, negative binomial regression was also fitted.\nBoth models included species, year, and an interaction to investigate differences in annual trends.\nThe Poisson model dispersion count (51.35) greater than 1 representing overdisperson, so negative binomial models were fitted to account for potential overdisperson."
+  },
+  {
+    "objectID": "index.html#descriptive-statistics",
+    "href": "index.html#descriptive-statistics",
+    "title": "Example of Capstone",
+    "section": "Descriptive statistics",
+    "text": "Descriptive statistics\nThe ten most frequently recorded species are presented below.\n\nTable 1: List of top ten species\n\n\n\nTable 1: List of ten most observed species\n\n\n\n\n\n\n\nSpecies\nObservations\nPercentage\n\n\n\n\nWandering albatross sensu lato\n3444\n15.21\n\n\nBlack-browed albatross sensu lato\n1838\n8.12\n\n\nCape petrel\n1310\n5.79\n\n\nGrey-faced petrel\n1174\n5.19\n\n\nPrion (unidentified)\n1098\n4.85\n\n\nAustralasian gannet\n783\n3.46\n\n\nShort-tailed shearwater\n777\n3.43\n\n\nSooty shearwater\n702\n3.10\n\n\nGiant petrel sensu lato\n631\n2.79\n\n\nShy / white-capped / Salvin’s / Chatham mollymawk\n537\n2.37\n\n\n\n\n\n\n\nFigure 1. Most frequently recorded species\n\n\n\n\n\nFigure 1: Most frequently recorded species\n\n\n\n\nThe most frequently recorded species was ** Wandering albatross sensu lato **, with 3444 recorded observations, representing 15.21% of the most observed bird species."
+  },
+  {
+    "objectID": "index.html#annual-descriptive-statistics",
+    "href": "index.html#annual-descriptive-statistics",
+    "title": "Example of Capstone",
+    "section": "Annual descriptive statistics",
+    "text": "Annual descriptive statistics\nThe following table summarizes annual sightings across the ten selected species.\n\nTable 2: Ten most common species summary\n\n\n\nTable 2: Annual sightings summary for ten most common species\n\n\n\n\n\n\n\n\n\nspecies\nMean\nSD\nMinimum\nMaximum\n\n\n\n\nWandering albatross sensu lato\n202.59\n173.72\n1\n559\n\n\nGrey-faced petrel\n78.27\n84.71\n1\n300\n\n\nBlack-browed albatross sensu lato\n114.88\n83.32\n2\n259\n\n\nCape petrel\n81.88\n71.64\n2\n240\n\n\nPrion (unidentified)\n68.62\n52.84\n2\n215\n\n\nGiant petrel sensu lato\n42.07\n41.61\n2\n160\n\n\nShort-tailed shearwater\n48.56\n30.57\n2\n99\n\n\nAustralasian gannet\n48.94\n30.38\n11\n97\n\n\nSooty shearwater\n41.29\n24.80\n1\n92\n\n\nShy / white-capped / Salvin’s / Chatham mollymawk\n35.80\n18.08\n3\n68\n\n\n\n\n\n\n\nFigure 2: Annual observation trends\n\n\n\n\n\nFigure 2: Annual recorded sightings for the ten most recorded species\n\n\n\n\nThis figure shows the annual changes in recorded sightings for each of the ten species. We can see a peak for all species at around 1980 following a bell-curve like distribution. We can’t say for certain this data directly represents the bird biodiversity across the sea as we didn’t look at the changes of overall observations per year. Since some years there may have been less data recorded in general."
+  },
+  {
+    "objectID": "index.html#model-comparisons",
+    "href": "index.html#model-comparisons",
+    "title": "Example of Capstone",
+    "section": "Model comparisons",
+    "text": "Model comparisons\nThe Poisson models were compared to determine whether including year and species-specific annual trends improved model fit.\nThe negative binomial models were compared using likelihood ratio tests and AIC."
+  },
+  {
+    "objectID": "index.html#model-selection",
+    "href": "index.html#model-selection",
+    "title": "Example of Capstone",
+    "section": "Model Selection",
+    "text": "Model Selection\nThe negative binomial model with the lowest AIC was selected as the preferred model.\nThe selected model was ** NB0 ** with an AIC of 1670.7375976. The lower AIC value indicated a better balance model fit and complexity. With added values there was too many variables it weakened the test."
+  },
+  {
+    "objectID": "index.html#diagnostic-checks",
+    "href": "index.html#diagnostic-checks",
+    "title": "Example of Capstone",
+    "section": "Diagnostic checks",
+    "text": "Diagnostic checks\nThe negative binomial model was used because it works well with over dispersion in count data compared to poisson. Model assumptions were asses usinng check_model() and the Pearson dispersion statistic.\n\n\n\n\n\n\n\n\n\nThe dispersion statistic was 0.79 which is around 1, so there is little representation of over or underdispersion."
+  },
+  {
+    "objectID": "index.html#interpretations",
+    "href": "index.html#interpretations",
+    "title": "Example of Capstone",
+    "section": "Interpretations",
+    "text": "Interpretations\nThe likelihood ratio test comparing NB0 and NB1 produced a p-value of 0.814, while NB1 and NB2 produced a p-value of 0.541. `Adding year or year interacting with species did not significantly improve model fit. Therefor, NB0 was selected, indicating that differences between species were more influential than annual trends."
+  },
+  {
+    "objectID": "index.html#summarize",
+    "href": "index.html#summarize",
+    "title": "Example of Capstone",
+    "section": "Summarize",
+    "text": "Summarize\nThe ten most frequently recorded species differed in their observation frequencies. However, there was no significant evidence of changing annual sightings."
+  },
+  {
+    "objectID": "index.html#support-and-not-support",
+    "href": "index.html#support-and-not-support",
+    "title": "Example of Capstone",
+    "section": "Support and not support",
+    "text": "Support and not support\nThe expectation that some species would be recorded more frequently than others was supported. The expectation of changing annual trends was not supported."
+  },
+  {
+    "objectID": "index.html#limitations",
+    "href": "index.html#limitations",
+    "title": "Example of Capstone",
+    "section": "Limitations",
+    "text": "Limitations\n\nRecorded sightings do not represent actual bird population sizes.\nOverall yearly observations may have varied between years. Some years there may have been more or less observations recorded in general.\nSpecies name standardization may not have removed all inconsistencies in the dataset.\nonly the ten most frequently recorded species were analyzed."
+  },
+  {
+    "objectID": "index.html#implications",
+    "href": "index.html#implications",
+    "title": "Example of Capstone",
+    "section": "Implications",
+    "text": "Implications\nFuture research can scale the average observations per year with the number of observations per species to allow for standardization of the data, to show a representative ratio with actual yearly data, not based on generalized number of sightings."
+  }
+]

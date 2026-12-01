@@ -1,0 +1,624 @@
+---
+title: "Example of Capstone"
+author: Salome Carrasco
+date: today
+format: 
+    html:
+      toc: true
+      code-fold: true
+      code-summary: "Show code"
+      df-print: paged
+execute:
+    echo: false
+    warning: false
+    message: false
+---
+
+# Introduction
+
+Observations of ship logs taken from Captain John Jekins over 21 years (1969-1990), provide insight into human estimates of various bird species seen across the Pacific Ocean south of Australia to Antarctica. Based on individual recorded observations we can look at the top recorded species over time and how the number of total observations of each species changed per year.
+
+## The Phenomenon
+
+Birds are frequently observed around ships, providing opportunities to document different species. These observations can help identify which species are most commonly encountered and whether recorded sightings change over time.
+
+## Questions
+
+1.  Which ten bird species were most frequently recorded throughout the dataset?
+2.  How did recorded sightings of these species change over time?
+
+## Why it matters
+
+Understanding patterns in bird observations can help identify commonly encountered species and whether or not specific species are declining or thriving over time, giving insight into the local biodiversity.
+
+## Key variables and expectations
+
+The main variables include: bird species, recorded observations, recorded bird counts, and observation year.
+
+It is expected that there will be significant difference the number of observations between bird species and that recorded sightings may remain relatively the same over time.
+
+------------------------------------------------------------------------
+
+# Methods
+
+## Data Source
+
+Data were obtained from Tidy Tuesday dataset collection for 2026, Week 15, containing bird and ship observations.
+
+```{r}
+#| label: load-libraries
+#| include: FALSE
+
+# Load packages
+library(tidytuesdayR)
+library(MASS)
+library(broom)
+library(knitr)
+library(tidyverse)
+library(performance)
+library(ggplot2)
+library(patchwork)
+
+# Load TidyTuesday data
+tuesdata <- tidytuesdayR::tt_load(2026, week = 15)
+
+birds <- tuesdata$birds
+ships <- tuesdata$ships
+```
+
+## Observations
+
+The dataset contains recorded bird obserations and corresponding ship activity records. Each observation is identified by a record ID.
+
+The original dataset contains `r nrow(birds)` bird records and `r nrow(ships)` ship records.
+
+```{r}
+#| include: FALSE
+# Inspecting column names and types
+names(birds)
+names(ships)
+
+#glimpse(birds)
+#glimpse(ships)
+```
+
+```{r}
+#| label: visualize before data clean
+#| include: FALSE
+
+# Number of observations per species
+birds |>
+  count(species_common_name, species_abbreviation, name = "n") |>
+  arrange(desc(n)) #this shows the number of total observations for each recorded species
+# Wandering albatross sensu lato PL2 - Shy / white-capped / Salvin's / Chatham mollymawk were shown to have the greatest toatal number of observations in the dataset
+
+# Skew of distribution of the total number of observations per species
+birds |>
+  count(species_abbreviation, name = "n") |>
+  ggplot(aes(y = n, x = reorder(species_abbreviation, n))) +
+  geom_col(fill = "steelblue") +
+  labs(y = "Number of Observations", x = "Species",
+    title = "Observations per Bird Species") +
+  theme_minimal()+
+  theme(axis.text.x = element_blank())
+# This means that there's a select species that have been observed more than multiple other species.
+# We want to pull out the top species that have been observed more than 1,000 times.
+
+# Total number of birds counted per species
+birds |>
+  group_by(species_common_name, species_abbreviation) |>
+  summarise(total = sum(count, na.rm = TRUE)) |>
+  arrange(desc(total))
+# Short-tailed shearwater - Grey-faced petrel had the most total estimated number of birds counted
+
+# Total number of TRUE observations
+birds |>
+  summarise(
+    across(where(is.logical), ~ sum(.x, na.rm = TRUE))) |>
+  pivot_longer(
+    everything(),
+    names_to = "behavior",
+    values_to = "total") |>
+  arrange(desc(total))
+# Behaviors: "sitting on ship"  to "in hand" behavior should be removed because of the small number of recorded observations since we'll be looking at greater number of data
+```
+
+## Measures
+
+The main outcome variable is the number of recorded sightings for each bird species in each year.
+
+Species names were used to identify individual species, while year was extracted from the ship observation date.
+
+## Data preparation
+
+```{r}
+#| label: initial-viz
+#| include: FALSE
+
+#Number of observations per bird behavior (find the lowest to remove for simplification)
+birds |>
+  summarise(
+    across(where(is.logical), ~ sum(.x, na.rm = TRUE))) |>
+  pivot_longer(
+    everything(),
+    names_to = "behavior",
+    values_to = "total") |>
+  arrange(desc(total))
+
+#Number of observations of ship activity (keep note of the lowest)
+ships |>
+  count(activity) |>
+  arrange(desc(n))
+
+```
+
+```{r}
+#| label: clean-data
+#| include: FALSE
+
+# SHIP DATA CLEAN
+
+# Make a new column for year to focus on year alone
+ship_foc <- ships |>
+  mutate(year = year(date))
+ship <- ship_foc|>
+  select(record_id, year, season, activity)
+head(ship)
+
+# BIRD DATA CLEAN
+
+# Making a clean column of just species name without additional abreviations to help with consolidation
+bird_foc <- birds |>
+  mutate(
+    species = species_common_name |>
+      str_remove(
+        "\\s+(AD|JUV|SUBAD|IMM|PL[0-9]+|DRK|LGHT|INT|WHITE|ADF|M)$")
+  ) # Chatgpt used to find all the proper abreviations to sort these unique species names and consolodate them
+
+# Filtered to the most common behaviors observed in the dataset
+# Converting true values into behavior rows and linking behavior-specific counts
+
+bird_foc <- bird_foc |>
+  pivot_longer(
+    cols = c( #list of most frequent behaviors observed
+    following_ship,
+    flying_past,
+    accompanying,
+    feeding,
+    naturally_feeding),
+    names_to = "behavior", #putting all of these columns in a new column named behavior
+    values_to = "value") |>
+  filter(value == TRUE) |>
+  mutate( 
+    behav_count = case_when(#this links the estimated count of birds per behavior to record the count per represented behavior
+      behavior == "following_ship" ~ n_following_ship,
+      behavior == "flying_past" ~ n_flying_past,
+      behavior == "accompanying" ~ n_accompanying,
+      behavior == "feeding" ~ n_feeding,
+      TRUE ~ NA_real_ #in case of a typo in the True/False this changes it to NA so it's not represented in the data
+    )) |>
+  select(#simplified and in order dataset columns
+    record_id,
+    species,
+    species_common_name,
+    species_abbreviation,
+    count, #total count of birds observed for that specific observation
+    behavior,
+    behav_count
+  )
+
+#Check dataframe
+ head(bird_foc) 
+
+# MERGE SHIP AND BIRD DATASETS
+
+bird_ship <- bird_foc |>
+  left_join(ship_foc, by = "record_id")
+
+head(bird_ship)
+
+```
+
+Species names were standardized by removing common age and appearance abbreviations. Bird records were then linked to ship records using their shared record ID. After data preparation there are `r nrow(bird_ship)` recorded observations.
+
+## Missing-data handling
+
+Only species with identifiable names and records with available observation years are included in the analysis. Missing species names and observation years are excluded from the analysis. Missing values in the original bird count variable are not treated as zero because an unreported bird species name does not necessarily mean no birds were present.
+
+```{r}
+#| label: missing-data
+#| include: FALSE
+
+missing_summary <- tibble(
+  Variable = c("Species", "Year", "Bird count"),
+  Missing = c(
+    sum(is.na(bird_ship$species)),
+    sum(is.na(bird_ship$year)),
+    sum(is.na(bird_ship$count))
+    )) |>
+  mutate(
+    Percentage = round(Missing / nrow(bird_ship) * 100, 2))
+# 12.24% of data missing from NA bird count
+
+```
+
+## Analytical strategy
+
+Species frequency was calculated by counting the number of unique observation records for each species. The ten most frequently recorded species were selected for further analysis.
+
+Annual sightings were calculated by counting unique species observations within each year.
+
+
+```{r}
+#| label: species-frequency
+#| include: FALSE
+
+### Question 1: Which ten bird species were most frequently recorded throughout the dataset?
+
+# Count unique species observations
+species_freq <- bird_ship |>
+  filter(!is.na(species)) |>
+  distinct(record_id, species) |>#counts each species once per observation record
+  count(species, name = "observations") |>#count observations per species
+  arrange(desc(observations))
+
+# Data frame of top 10 species
+top_10_species <- species_freq |>
+  slice_max(order_by = observations,
+            n = 10)#makes this just a list of the 10 species names
+
+# List of top 10 species
+top_10_sp <- species_freq |>
+  slice_max(order_by = observations,
+            n = 10)|>
+  pull(species) #makes this just a list of the 10 species names
+
+
+```
+
+
+Annual observations were calculated for the ten selected species.
+
+```{r}
+#| include: FALSE
+
+### Question 2: How did recorded sightings of the ten most commonly recorded species change over time?
+
+# Annual observations for top 10 species
+annual_species <- bird_ship |>
+  filter(species %in% top_10_sp) |> # Keeps only top 10 species (specifically from list)
+  distinct(record_id, year, species) |> 
+  filter(!is.na(year)) |> # Remove missing years
+  count(year, species, name = "sightings") # Count annual observations per species as number of sightings
+
+```
+
+## Rational for chosen models
+
+Poisson regression was selected first because the outcome variable represents counts of recorded sightings.
+
+Overdispersion was found using the Pearson residual dispersion statistic, which can lead to Type I errors. Since count data can have greater variability under a Poisson distribution, negative binomial regression was also fitted.
+
+Both models included species, year, and an interaction to investigate differences in annual trends.
+
+```{r}
+#| label: poisson-models
+#| include: FALSE
+
+#M0: Null model
+#Differences between species without including year
+
+M0 <- glm(
+  sightings ~ species,
+  data = annual_species,
+  family = poisson()
+)
+
+#M1: Add year
+# Tests if year impacts recorded sightings
+
+M1 <- glm(
+  sightings ~ year + species,
+  data = annual_species,
+  family = poisson()
+)
+
+# M2: Add interaction
+# Tests whether annual trends differ between species
+
+M2 <- glm(
+  sightings ~ year * species,
+  data = annual_species,
+  family = poisson()
+)
+
+```
+
+```{r}
+#| label: poisson-anova
+#| include: FALSE
+
+# Compare null model against year model
+anova(M0, M1, test = "Chisq")
+
+# Compare year model against interaction model
+anova(M1, M2, test = "Chisq")
+
+# Compare model fit
+
+AIC(M0, M1, M2)
+# M0 is considered the better model due to the lower AIC
+
+```
+
+```{r}
+#| label: Poisson-overdispersion
+#| include: FALSE
+
+# Check Poisson overdispersion
+
+dispers_m1 <- sum(
+  residuals(M1, type = "pearson")^2
+) / df.residual(M1)
+
+# Display dispersion statistic
+dispers_m1
+
+```
+
+The Poisson model dispersion count (`r round((dispers_m1), 2)`) greater than 1 representing overdisperson, so negative binomial models were fitted to account for potential overdisperson.
+
+```{r}
+#| label: negative-binomial-models
+#| include: FALSE
+
+# Fit negative binomial null model
+
+NB0 <- MASS::glm.nb(
+  sightings ~ species,
+  data = annual_species)
+
+# Fit negative binomial year model
+
+NB1 <- MASS::glm.nb(
+  sightings ~ year + species,
+  data = annual_species)
+
+# Fit negative binomial interaction model
+
+NB2 <- MASS::glm.nb(
+  sightings ~ year * species,
+  data = annual_species)
+
+```
+
+------------------------------------------------------------------------
+
+# Results
+
+Sightings differ significantly across the top 10 species NB0, but there is no statistically significant overall trend in sightings over time (year) nor any species specific divergence in trends (year x species). NB0 is the final model. NB0 has the lowest AIC and when adding year or an interaction between year and species there isn't significant improvement in model fit.
+
+## Descriptive statistics
+
+The ten most frequently recorded species are presented below.
+
+### Table 1: List of top ten species
+
+```{r}
+#| label: species-table
+#| tbl-cap: "Table 1: List of ten most observed species"
+#| echo: FALSE
+
+species_table <- top_10_species |>
+  mutate(
+    Percentage = round(
+      observations / sum(species_freq$observations) * 100, 2)
+  ) |>
+  rename(
+    Species = species,
+    Observations = observations)
+
+kable(species_table)
+
+```
+
+### Figure 1. Most frequently recorded species
+
+```{r}
+#| label: species-figure
+#| echo: FALSE
+#| fig-cap: "Figure 1: Most frequently recorded species"
+
+
+ggplot(top_10_species,
+  aes(x = reorder(species, observations),
+      y = observations))+
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  labs(title = "Top 10 Most Commonly Recorded Bird Species",
+       x = "Bird Species",
+       y = "Number of Recorded Observations") +
+  theme_minimal()
+
+```
+
+The most frequently recorded species was ** `r top_10_sp[1]` **, with `r top_10_species$observations[1]` recorded observations, representing `r species_table$Percentage[1]`% of the most observed bird species.
+
+## Annual descriptive statistics
+
+The following table summarizes annual sightings across the ten selected species.
+
+### Table 2: Ten most common species summary
+
+```{r}
+#| label: annual-summary
+#| tbl-cap: "Table 2: Annual sightings summary for ten most common species"
+
+annual_summary <- annual_species |>
+  group_by(species) |>
+  summarise(
+    Mean = round(mean(sightings), 2),
+    SD = round(sd(sightings), 2),
+    Minimum = min(sightings),
+    Maximum = max(sightings),
+    .groups = "drop"
+  )|>
+  arrange(desc(Maximum))
+
+kable(annual_summary)
+```
+
+### Figure 2: Annual observation trends
+
+```{r}
+#| label: annual-figure
+#| echo: FALSE
+#| fig-cap: "Figure 2: Annual recorded sightings for the ten most recorded species"
+
+# Graph annual species observation trends
+ggplot(annual_species,
+  aes(x = year,
+      y = sightings,
+      color = species)) +
+  geom_line(linewidth = 0.8) +
+  geom_point() +
+  labs(title = "Annual Bird Species Observation Trends",
+       x = "Year",
+       y= "Number of Recorded Sightings",
+       color = "Bird Species") +
+  theme_minimal()
+
+```
+
+This figure shows the annual changes in recorded sightings for each of the ten species. We can see a peak for all species at around 1980 following a bell-curve like distribution.
+We can't say for certain this data directly represents the bird biodiversity across the sea as we didn't look at the changes of overall observations per year. Since some years there may have been less data recorded in general.
+
+## Model comparisons
+
+The Poisson models were compared to determine whether including year and species-specific annual trends improved model fit.
+
+```{r}
+#| label: poisson-comparisons
+#| tbl-cap: "Poisson model comparison using AIC"
+
+poisson_aic <- AIC(M0, M1, M2) |>
+  as.data.frame() |>
+  rownames_to_column("Model")
+```
+
+The negative binomial models were compared using likelihood ratio tests and AIC.
+
+```{r}
+#| label: Neg-binom-comparisons
+
+# Compare negative binomial models
+
+nb_test_01<- anova(NB0, NB1, test = "Chisq")
+
+nb_test_12 <- anova(NB1, NB2, test = "Chisq")
+
+# Compare model fit using AIC
+
+nb_aic <- AIC(NB0, NB1, NB2)|>
+  as.data.frame()|>
+  rownames_to_column("Model")
+
+```
+
+
+```{r}
+#| label: compare-models-poisson-v-NegBinom
+#| echo: FALSE
+
+# Compare Poisson and negative binomial models
+
+AIC(M0, NB0) #best models
+AIC(M1, NB1)
+AIC(M2, NB2)
+
+```
+
+## Model Selection
+
+The negative binomial model with the lowest AIC was selected as the preferred model.
+
+```{r}
+#| label: model-selection
+
+#Selected Negative Binomial Model
+
+best_mdl <- nb_aic |>
+  slice_min(AIC, n = 1, with_ties = FALSE)
+
+best_mdl_name <-(best_mdl)$Model
+
+```
+
+The selected model was ** `r best_mdl_name` ** with an AIC of `r best_mdl$AIC`. The lower AIC value indicated a better balance model fit and complexity. With added values there was too many variables it weakened the test.
+
+## Diagnostic checks
+
+The negative binomial model was used because it works well with over dispersion in count data compared to poisson. Model assumptions were asses usinng `check_model()` and the Pearson dispersion statistic.
+
+```{r}
+#| label: Perform-model-check-models
+#| include: FALSE
+
+#too much to render in quarto
+#render seprately in console
+
+#check_model(M0)  #doesn't follow linearity in qqplot
+#check_model(NB0) #follows linearity in qqplot
+
+nb_dispers <- sum(
+  residuals(NB0, type = "pearson")^2
+) / df.residual(NB0)
+
+```
+```{r}
+#| label: qqplot-viz
+#| echo: FALSE
+
+# qq-plot Visualizations using check_model()
+
+p1 <- plot(check_model(M0, check = "qq", panel = FALSE))$QQ +
+  ggtitle("Poisson Model QQ-plot")
+
+p2 <- plot(check_model(NB0, check = "qq", panel = FALSE))$QQ +
+  ggtitle("Negative Binomial Model QQ-plot") 
+
+#Chatgpt aid to remove the awkward side panel, previously learned about patchwork
+
+p1 + p2
+
+```
+
+The dispersion statistic was `r round(nb_dispers, 2)` which is around 1, so there is little representation of over or underdispersion.
+
+## Interpretations
+
+The likelihood ratio test comparing NB0 and NB1 produced a p-value of `r signif(nb_test_01[["Pr(Chi)"]][2], 3)`, while NB1 and NB2 produced a p-value of `r signif(nb_test_12[["Pr(Chi)"]][2], 3)`. 
+`Adding year or year interacting with species did not significantly improve model fit. Therefor, NB0 was selected, indicating that differences between species were more influential than annual trends.
+
+-------------------------------------------------------------------------------
+
+# Discussion
+
+## Summarize
+
+The ten most frequently recorded species differed in their observation frequencies. However, there was no significant evidence of changing annual sightings.
+
+## Support and not support
+
+The expectation that some species would be recorded more frequently than others was supported. The expectation of changing annual trends was not supported.
+
+## Limitations
+
+* Recorded sightings do not represent actual bird population sizes.
+* Overall yearly observations may have varied between years. Some years there may have been more or less observations recorded in general.
+* Species name standardization may not have removed all inconsistencies in the dataset.
+* only the ten most frequently recorded species were analyzed.
+
+## Implications
+
+Future research can scale the average observations per year with the number of observations per species to allow for standardization of the data, to show a representative ratio with actual yearly data, not based on generalized number of sightings.

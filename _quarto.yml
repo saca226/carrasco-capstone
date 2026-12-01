@@ -1,0 +1,8 @@
+project:
+  type: website
+  output-dir: docs
+website:
+  title: "Capstone"
+format:
+  html:
+    toc: true
