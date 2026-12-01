@@ -1,15 +1,16 @@
 ---
-title: "Example of Capstone"
+title: "Capstone"
+subtitle: "New Zeland Bird and Ship Analysis Top 10 species"
 author: Salome Carrasco
 date: today
 format: 
     html:
       toc: true
+      code-tools: true
       code-fold: true
       code-summary: "Show code"
       df-print: paged
 execute:
-    echo: false
     warning: false
     message: false
 ---
